@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Processos Concluídos e em Andamento - 2026 | SIS-SEDUR</title>
+  <!-- Tailwind CSS CDN para estilização responsiva e compacta -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN para gráficos interativos e variados -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Configurações globais otimizadas para densidade informacional e sem texto branco */
+    :root {
+      --violet-title: #5b21b6;
+      --lilac-title: #7c3aed;
+      --text-main: #1e1b4b;
+      --text-muted: #475569;
+      --bg-page: #f5f3ff;
+      --card-bg: #ffffff;
+      --border-soft: #ddd6fe;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 12.5px;
+      line-height: 1.35;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Títulos de seções e subseções sempre em negrito nas cores Violeta ou Lilás */
+    .titulo-secao {
+      color: #5b21b6;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .titulo-subsecao {
+      color: #7c3aed;
+      font-weight: 700;
+    }
+
+    /* Cartões compactos com bordas arredondadas e sombra sutil */
+    .card-painel {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(91, 33, 182, 0.06);
+    }
+
+    /* Contêineres de gráficos responsivos */
+    .chart-box-sm {
+      position: relative;
+      width: 100%;
+      height: 220px;
+    }
+
+    .chart-box-md {
+      position: relative;
+      width: 100%;
+      height: 260px;
+    }
+
+    .chart-box-lg {
+      position: relative;
+      width: 100%;
+      height: 360px;
+    }
+
+    /* Barra de rolagem discreta para tabela */
+    .table-scroll {
+      max-height: 370px;
+      overflow-y: auto;
+      overflow-x: auto;
+    }
+
+    .table-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+      background-color: #c4b5fd;
+      border-radius: 9999px;
+    }
+
+    .table-scroll::-webkit-scrollbar-track {
+      background-color: #f5f3ff;
+    }
+
+    /* Estilo de selects e botões sem texto branco */
+    select, input[type="text"] {
+      color: #1e1b4b;
+      background-color: #faf5ff;
+      border: 1px solid #c4b5fd;
+      border-radius: 7px;
+      font-size: 12px;
+      padding: 5px 8px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.15);
+    }
+
+    .btn-acao {
+      background-color: #ede9fe;
+      color: #3b0764;
+      border: 1px solid #c4b5fd;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 11.5px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-acao:hover {
+      background-color: #ddd6fe;
+      border-color: #8b5cf6;
+    }
+
+    .btn-status-ativo {
+      background-color: #ddd6fe;
+      color: #3b0764;
+      border: 1.5px solid #6d28d9;
+      font-weight: 700;
+    }
+
+    .btn-status-inativo {
+      background-color: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      font-weight: 500;
+    }
+
+    /* Cabeçalho fixo da tabela */
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: #ede9fe;
+      color: #3b0764;
+    }
+
+    /* Animação suave para notificação sem alert() */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast-msg {
+      animation: fadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- Barra de notificação discreta (substitui qualquer alert) -->
+  <div id="toastContainer" class="fixed top-3 right-3 z-50 hidden">
+    <div id="toastText" class="toast-msg bg-emerald-100 border border-emerald-400 text-emerald-950 font-semibold text-xs px-3 py-2 rounded-lg shadow-md"></div>
+  </div>
+
+  <!-- Wrapper principal compacto -->
+  <div class="max-w-[1440px] mx-auto px-2.5 sm:px-4 py-2.5 space-y-2.5">
+
+    <!-- CABEÇALHO INSTITUCIONAL -->
+    <header class="card-painel p-3 bg-gradient-to-r from-violet-100 via-purple-50 to-fuchsia-100 border-violet-300">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        <div class="flex items-start gap-2.5">
+          <!-- Ícone SVG ilustrativo colorido -->
+          <div class="shrink-0 w-9 h-9 rounded-lg bg-violet-200 border border-violet-400 flex items-center justify-center mt-0.5">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#5b21b6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"></path>
+              <rect x="7" y="10" width="3" height="7" fill="#a78bfa" stroke="#5b21b6"></rect>
+              <rect x="12" y="6" width="3" height="11" fill="#34d399" stroke="#065f46"></rect>
+              <rect x="17" y="13" width="3" height="4" fill="#fbbf24" stroke="#92400e"></rect>
+            </svg>
+          </div>
+          <div>
+            <h1 class="titulo-secao text-base sm:text-lg leading-tight">
+              Painel Processos Concluídos e em Andamento - 2026
+            </h1>
+            <p class="text-[11.5px] text-slate-700 mt-0.5">
+              Análise gerencial por Setor e Assunto da SEDUR com dados referentes ao <strong>4º Trimestre</strong> extraídos diretamente da plataforma <strong>SIS-SEDUR</strong> (corte: 21/12/2026).
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="px-2 py-1 rounded-md bg-amber-100 border border-amber-300 text-amber-950 font-semibold">
+            Base Depurada: sem SUOFIS, DIROP e SEHAB
+          </span>
+          <span class="px-2 py-1 rounded-md bg-sky-100 border border-sky-300 text-sky-950 font-semibold">
+            7 Setores Ativos | 72 Assuntos Consolidados
+          </span>
+          <span id="badgeFiltroAtivo" class="px-2 py-1 rounded-md bg-violet-200 border border-violet-400 text-violet-950 font-bold">
+            Visão: Ano 2026 Completo
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- BARRA DE FILTROS INTERATIVOS -->
+    <section class="card-painel p-2.5" aria-label="Filtros do Painel">
+      <div class="flex items-center justify-between mb-1.5">
+        <h2 class="titulo-subsecao text-xs uppercase tracking-wide flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.2">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          Filtros Dinâmicos de Análise
+        </h2>
+        <div class="flex items-center gap-1.5">
+          <button id="btnLimpar" type="button" class="btn-acao">Limpar Filtros</button>
+          <button id="btnExportarCSV" type="button" class="btn-acao bg-emerald-100 border-emerald-300 text-emerald-950 hover:bg-emerald-200">
+            Exportar CSV (UTF-8)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-end">
+        <!-- Trimestre -->
+        <div class="lg:col-span-2">
+          <label for="filtroTrimestre" class="block text-[11px] font-bold text-violet-900 mb-0.5">Trimestre</label>
+          <select id="filtroTrimestre" class="w-full">
+            <option value="TODOS">Todos (Ano 2026)</option>
+            <option value="Q1">1º Trimestre (até 31/03)</option>
+            <option value="Q2">2º Trimestre (até 30/06)</option>
+            <option value="Q3">3º Trimestre (até 30/09)</option>
+            <option value="Q4">4º Trimestre (até 21/12)</option>
+          </select>
+        </div>
+
+        <!-- Setor -->
+        <div class="lg:col-span-2">
+          <label for="filtroSetor" class="block text-[11px] font-bold text-violet-900 mb-0.5">Setor da SEDUR</label>
+          <select id="filtroSetor" class="w-full">
+            <option value="TODOS">Todos os Setores (7)</option>
+          </select>
+        </div>
+
+        <!-- Assunto -->
+        <div class="lg:col-span-4">
+          <label for="filtroAssunto" class="block text-[11px] font-bold text-violet-900 mb-0.5">Assunto / Tipo de Processo</label>
+          <select id="filtroAssunto" class="w-full">
+            <option value="TODOS">Todos os Assuntos</option>
+          </select>
+        </div>
+
+        <!-- Status (Concluídos / Em Andamento / Ambos) -->
+        <div class="lg:col-span-4">
+          <span class="block text-[11px] font-bold text-violet-900 mb-0.5">Situação dos Processos</span>
+          <div class="grid grid-cols-3 gap-1" role="group" aria-label="Filtro de situação">
+            <button type="button" data-status="AMBOS" class="status-btn btn-status-ativo rounded-md py-1.5 px-1.5 text-[11px] cursor-pointer transition">
+              Ambos
+            </button>
+            <button type="button" data-status="CONCLUIDOS" class="status-btn btn-status-inativo rounded-md py-1.5 px-1.5 text-[11px] cursor-pointer transition">
+              Concluídos
+            </button>
+            <button type="button" data-status="ANDAMENTO" class="status-btn btn-status-inativo rounded-md py-1.5 px-1.5 text-[11px] cursor-pointer transition">
+              Em Andamento
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIs PRINCIPAIS DINÂMICOS -->
+    <section aria-label="Indicadores Principais">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        <!-- KPI 1 -->
+        <div class="card-painel p-2.5 border-l-4 border-l-violet-600 bg-violet-50/50">
+          <div class="text-[11px] font-semibold text-violet-900">Total Movimentado (Recorte)</div>
+          <div id="kpiTotal" class="text-lg font-extrabold text-slate-900 mt-0.5">0</div>
+          <div id="kpiTotalSub" class="text-[10.5px] text-slate-700 mt-0.5">100,00% da base depurada</div>
+        </div>
+        <!-- KPI 2 -->
+        <div class="card-painel p-2.5 border-l-4 border-l-emerald-500 bg-emerald-50/50">
+          <div id="kpiConcluidosLabel" class="text-[11px] font-semibold text-emerald-900">Processos Concluídos</div>
+          <div id="kpiConcluidos" class="text-lg font-extrabold text-emerald-950 mt-0.5">0</div>
+          <div id="kpiConcluidosSub" class="text-[10.5px] text-emerald-900 mt-0.5">0,00% do recorte</div>
+        </div>
+        <!-- KPI 3 -->
+        <div class="card-painel p-2.5 border-l-4 border-l-amber-500 bg-amber-50/50">
+          <div class="text-[11px] font-semibold text-amber-900">Em Andamento (até 21/12)</div>
+          <div id="kpiAndamento" class="text-lg font-extrabold text-amber-950 mt-0.5">0</div>
+          <div id="kpiAndamentoSub" class="text-[10.5px] text-amber-900 mt-0.5">0,00% do recorte</div>
+        </div>
+        <!-- KPI 4 -->
+        <div class="card-painel p-2.5 border-l-4 border-l-sky-500 bg-sky-50/50">
+          <div class="text-[11px] font-semibold text-sky-900">Taxa de Conclusão</div>
+          <div id="kpiTaxa" class="text-lg font-extrabold text-sky-950 mt-0.5">0,00%</div>
+          <div id="kpiTaxaSub" class="text-[10.5px] text-sky-900 mt-0.5">Relação Concluídos / Total</div>
+        </div>
+        <!-- KPI 5 -->
+        <div class="card-painel p-2.5 border-l-4 border-l-fuchsia-500 bg-fuchsia-50/50 col-span-2 sm:col-span-1">
+          <div class="text-[11px] font-semibold text-fuchsia-900">Média Trimestral (Concluídos)</div>
+          <div id="kpiMediaTri" class="text-lg font-extrabold text-fuchsia-950 mt-0.5">0</div>
+          <div id="kpiMediaTriSub" class="text-[10.5px] text-fuchsia-900 mt-0.5">Base 4 trimestres de 2026</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRÁFICOS DE EVOLUÇÃO TRIMESTRAL (CONCLUÍDOS + ESTOQUE HISTÓRICO EM ANDAMENTO) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-2.5" aria-label="Evolução Trimestral">
+      <!-- Concluídos por Trimestre -->
+      <div class="card-painel p-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+          <div>
+            <h2 class="titulo-secao text-sm">Processos Concluídos por Trimestre (2026)</h2>
+            <p id="subtituloConcluidosTri" class="text-[11px] text-slate-600">
+              Distribuição trimestral com percentual sobre o total concluído no recorte selecionado.
+            </p>
+          </div>
+          <span id="tagConcluidosTri" class="text-[10.5px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-950 border border-emerald-300">
+            Total: 2.134
+          </span>
+        </div>
+        <div class="chart-box-sm">
+          <canvas id="chartConcluidosTri"></canvas>
+        </div>
+      </div>
+
+      <!-- Em Andamento ao final de cada Trimestre (Série Histórica SIS-SEDUR) -->
+      <div class="card-painel p-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+          <div>
+            <h2 class="titulo-secao text-sm">Evolução de Processos Em Andamento por Trimestre</h2>
+            <p class="text-[11px] text-slate-600">
+              Fechamento histórico SIS-SEDUR: 1.681 (1º Tri), 3.321 (2º Tri), 3.427 (3º Tri) e 3.584 (4º Tri).
+            </p>
+          </div>
+          <span class="text-[10.5px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300">
+            Variação Anual: +113,21%
+          </span>
+        </div>
+        <div class="chart-box-sm">
+          <canvas id="chartAndamentoHist"></canvas>
+        </div>
+        <p class="text-[10px] text-slate-600 mt-1 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+          <strong>Nota técnica:</strong> A série histórica acima (1.681 a 3.584) reflete os fechamentos trimestrais totais registrados no SIS-SEDUR. Na base depurada deste painel (sem SUOFIS, DIROP e SEHAB), o estoque em 21/12/2026 é de <strong>2.105 processos</strong> (58,73% do estoque bruto).
+        </p>
+      </div>
+    </section>
+
+    <!-- GRÁFICOS POR SETOR E COMPOSIÇÃO -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-2.5" aria-label="Análise por Setor e Composição">
+      <!-- Desempenho por Setor -->
+      <div class="card-painel p-2.5 lg:col-span-8">
+        <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+          <div>
+            <h2 class="titulo-secao text-sm">Desempenho Comparativo por Setor da SEDUR</h2>
+            <p id="subtituloSetor" class="text-[11px] text-slate-600">
+              Volume absoluto e participação percentual de processos Concluídos e Em Andamento (7 setores válidos).
+            </p>
+          </div>
+          <span id="tagSetorLider" class="text-[10.5px] font-bold px-2 py-0.5 rounded bg-violet-100 text-violet-950 border border-violet-300">
+            Maior demanda: CLU
+          </span>
+        </div>
+        <div class="chart-box-md">
+          <canvas id="chartSetores"></canvas>
+        </div>
+      </div>
+
+      <!-- Rosca: Proporção Concluídos vs Em Andamento -->
+      <div class="card-painel p-2.5 lg:col-span-4 flex flex-col justify-between">
+        <div>
+          <h2 class="titulo-secao text-sm">Proporção: Concluídos x Em Andamento</h2>
+          <p class="text-[11px] text-slate-600 mb-1.5">
+            Equilíbrio operacional no recorte atual com valores absolutos e percentuais.
+          </p>
+        </div>
+        <div class="chart-box-sm">
+          <canvas id="chartProporcao"></canvas>
+        </div>
+        <div id="resumoProporcao" class="grid grid-cols-2 gap-1.5 mt-1.5 text-[11px]">
+          <div class="bg-emerald-50 border border-emerald-200 rounded p-1.5 text-center">
+            <div class="font-semibold text-emerald-900">Concluídos</div>
+            <div id="propConcVal" class="font-extrabold text-emerald-950">0 (0%)</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded p-1.5 text-center">
+            <div class="font-semibold text-amber-900">Em Andamento</div>
+            <div id="propAndVal" class="font-extrabold text-amber-950">0 (0%)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO ADAPTATIVA DE ASSUNTOS: TOP 15 (MODO GERAL) OU ANÁLISE ESPECÍFICA (MODO ASSUNTO ÚNICO) -->
+    <!-- MODO A: RANKINGS TOP 15 (Exibido quando Assunto = TODOS) -->
+    <section id="secaoRankingAssuntos" class="grid grid-cols-1 lg:grid-cols-2 gap-2.5" aria-label="Rankings de Assuntos">
+      <!-- Top 15 Concluídos -->
+      <div id="cardTopConcluidos" class="card-painel p-2.5">
+        <div class="flex items-center justify-between gap-1 mb-1.5">
+          <div>
+            <h2 id="tituloTopConcluidos" class="titulo-secao text-sm">Top 15 Assuntos (Concluídos)</h2>
+            <p id="subTopConcluidos" class="text-[11px] text-slate-600">Assuntos com maior volume de encerramento e percentual sobre o total concluído.</p>
+          </div>
+          <span id="badgeTopConc" class="text-[10.5px] font-bold px-2 py-0.5 rounded bg-teal-100 text-teal-950 border border-teal-300">Top 15</span>
+        </div>
+        <div class="chart-box-lg">
+          <canvas id="chartTopConcluidos"></canvas>
+        </div>
+      </div>
+
+      <!-- Top 15 Em Andamento -->
+      <div id="cardTopAndamento" class="card-painel p-2.5">
+        <div class="flex items-center justify-between gap-1 mb-1.5">
+          <div>
+            <h2 id="tituloTopAndamento" class="titulo-secao text-sm">Top 15 Assuntos com Processos em Andamento</h2>
+            <p id="subTopAndamento" class="text-[11px] text-slate-600">Assuntos com maior saldo em tramitação até 21/12/2026 e participação percentual.</p>
+          </div>
+          <span id="badgeTopAnd" class="text-[10.5px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-950 border border-rose-300">Top 15</span>
+        </div>
+        <div class="chart-box-lg">
+          <canvas id="chartTopAndamento"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODO B: ANÁLISE DETALHADA DE ASSUNTO ÚNICO (Exibido quando um único Assunto é selecionado) -->
+    <section id="secaoAssuntoUnico" class="hidden space-y-2.5" aria-label="Análise Detalhada de Assunto Único">
+      <div class="card-painel p-2.5 bg-gradient-to-r from-indigo-50 via-violet-50 to-fuchsia-50 border-violet-300">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-violet-800">Diagnóstico Individual de Tipo de Processo</span>
+            <h2 id="tituloAssuntoUnico" class="titulo-secao text-base mt-0.5">Assunto Selecionado</h2>
+          </div>
+          <div id="badgesAssuntoUnico" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+        <!-- Gráfico 1 Único: Ritmo Trimestral + Média -->
+        <div class="card-painel p-2.5">
+          <h3 class="titulo-subsecao text-xs mb-0.5">Ritmo Trimestral x Média do Assunto</h3>
+          <p class="text-[10.5px] text-slate-600 mb-1.5">Comparação de entregas por trimestre frente à média trimestral do próprio assunto.</p>
+          <div class="chart-box-sm">
+            <canvas id="chartUnicoRitmo"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico 2 Único: Comparativo Semestral (1º Sem vs 2º Sem) -->
+        <div class="card-painel p-2.5">
+          <h3 class="titulo-subsecao text-xs mb-0.5">Comparativo Semestral e Estoque</h3>
+          <p class="text-[10.5px] text-slate-600 mb-1.5">Evolução do 1º Semestre para o 2º Semestre frente ao saldo em andamento.</p>
+          <div class="chart-box-sm">
+            <canvas id="chartUnicoSemestre"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico 3 Único: Participação no Setor / Perfil -->
+        <div class="card-painel p-2.5">
+          <h3 class="titulo-subsecao text-xs mb-0.5">Peso do Assunto no Setor e na SEDUR</h3>
+          <p class="text-[10.5px] text-slate-600 mb-1.5">Representatividade percentual do assunto frente aos demais serviços do(s) setor(es).</p>
+          <div class="chart-box-sm">
+            <canvas id="chartUnicoPeso"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARDS DIDÁTICOS: INSIGHTS POR PERÍODO (4º TRIMESTRE, 1º SEMESTRE, 2º SEMESTRE E ANO 2026) -->
+    <section class="space-y-1.5" aria-label="Insights por Período">
+      <div class="flex items-center justify-between">
+        <h2 class="titulo-secao text-sm">Insights e Indicadores de Desempenho por Período (Base Depurada)</h2>
+        <span class="text-[10.5px] text-slate-600 font-medium">Atualiza dinamicamente conforme Setor/Assunto selecionados</span>
+      </div>
+
+      <div id="cardsPeriodos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <!-- Preenchido via JS -->
+      </div>
+    </section>
+
+    <!-- CARDS DIDÁTICOS: INSIGHTS E DESEMPENHO AO LONGO DOS TRIMESTRES -->
+    <section class="space-y-1.5" aria-label="Insights ao Longo dos Trimestres">
+      <div class="flex items-center justify-between">
+        <h2 class="titulo-secao text-sm">Desempenho e Insights Comparativos ao Longo dos Trimestres</h2>
+        <span class="text-[10.5px] text-slate-600 font-medium">Concluídos (base depurada) + Estoque Em Andamento (série histórica SIS-SEDUR)</span>
+      </div>
+
+      <div id="cardsTrimestres" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <!-- Preenchido via JS -->
+      </div>
+    </section>
+
+    <!-- TABELA DETALHADA INTERATIVA -->
+    <section class="card-painel p-2.5" aria-label="Tabela Detalhada de Processos">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+        <div>
+          <h2 class="titulo-secao text-sm">Detalhamento Completo por Setor e Assunto</h2>
+          <p id="subtituloTabela" class="text-[11px] text-slate-600">
+            Exibindo todos os processos válidos (sem SUOFIS, DIROP e SEHAB) com percentuais de conclusão e participação.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="buscaTabela" type="text" placeholder="Buscar assunto ou setor..." class="w-48 sm:w-60" />
+          <span id="contadorLinhas" class="text-[11px] font-bold px-2 py-1 rounded bg-violet-100 text-violet-950 border border-violet-300">
+            0 registros
+          </span>
+        </div>
+      </div>
+
+      <div class="table-scroll border border-violet-200 rounded-lg">
+        <table class="w-full text-left border-collapse text-[11.5px]">
+          <thead>
+            <tr class="border-b border-violet-300">
+              <th class="py-1.5 px-2 font-bold">Setor</th>
+              <th class="py-1.5 px-2 font-bold">Assunto</th>
+              <th class="py-1.5 px-2 font-bold text-right">Em Andamento</th>
+              <th class="py-1.5 px-2 font-bold text-right">1º Tri</th>
+              <th class="py-1.5 px-2 font-bold text-right">2º Tri</th>
+              <th class="py-1.5 px-2 font-bold text-right">3º Tri</th>
+              <th class="py-1.5 px-2 font-bold text-right">4º Tri</th>
+              <th class="py-1.5 px-2 font-bold text-right">Concluídos 2026</th>
+              <th class="py-1.5 px-2 font-bold text-right">Total 2026</th>
+              <th class="py-1.5 px-2 font-bold text-right">% Concl.</th>
+              <th class="py-1.5 px-2 font-bold text-right">% do Recorte</th>
+            </tr>
+          </thead>
+          <tbody id="corpoTabela" class="divide-y divide-violet-100">
+            <!-- Preenchido via JS -->
+          </tbody>
+          <tfoot id="rodapeTabela" class="bg-violet-100 font-extrabold text-violet-950 border-t-2 border-violet-300">
+            <!-- Preenchido via JS -->
+          </tfoot>
+        </table>
+      </div>
+      <p class="text-[10px] text-slate-600 mt-1.5">
+        * Nota metodológica: As duas entradas idênticas de "RECONSIDERAÇÃO DE PARECER/PROCESSO" registradas na CLU no relatório original foram unificadas nesta base analítica (11 em andamento, 1 concluído no 1º trimestre, total 12) para evitar duplicidade nos filtros e rankings.
+      </p>
+    </section>
+
+    <!-- RODAPÉ COM CRÉDITOS INSTITUCIONAIS COMPLETOS -->
+    <footer class="card-painel p-3 bg-gradient-to-r from-violet-100 via-purple-50 to-indigo-100 border-violet-300 text-center">
+      <div class="titulo-secao text-xs tracking-wide mb-1">REALIZAÇÃO:</div>
+      <div class="text-[11.5px] font-semibold text-slate-900 leading-snug">
+        Coordenadoria de Planejamento e Projetos (CPP)<br />
+        Diretoria de Urbanismo (DIRURB)<br />
+        Secretaria de Desenvolvimento Urbano e Meio Ambiente (SEDUR) / PMC<br />
+        <span class="titulo-subsecao text-[11.5px]">21 de Dezembro de 2026</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BASE DE DADOS OFICIAL (SIS-SEDUR 2026 - CORTE 21/12/2026)
+    // Excluídos conforme determinação técnica: SUOFIS, DIROP e SEHAB.
+    // =========================================================================
+    const RAW_DATA = [
+      { setor: "CLA", assunto: "ALTERAÇÃO DE RAZÃO SOCIAL", andamento: 0, q1: 1, q2: 1, q3: 1, q4: 0 },
+      { setor: "CLU", assunto: "ALTERAÇÃO DE TAC", andamento: 12, q1: 1, q2: 1, q3: 2, q4: 0 },
+      { setor: "CLU", assunto: "ALVARÁ DE CONCLUSÃO DE OBRAS (INFRAESTRUTURA)", andamento: 8, q1: 0, q2: 0, q3: 2, q4: 0 },
+      { setor: "CLU", assunto: "ALVARÁ DE HABITE-SE", andamento: 218, q1: 52, q2: 47, q3: 57, q4: 58 },
+      { setor: "CLU", assunto: "ALVARÁ DE HABITE-SE DE REGULARIZAÇÃO", andamento: 111, q1: 32, q2: 33, q3: 51, q4: 38 },
+      { setor: "CLA", assunto: "ANÁLISE DE ORIENTAÇÃO PRÉVIA DE EMPREENDIMENTOS (AOP)", andamento: 10, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLA", assunto: "ATENDIMENTO/PRORROGAÇÃO/REVISÃO DE CONDICIONANTES", andamento: 99, q1: 16, q2: 18, q3: 19, q4: 9 },
+      { setor: "CLU", assunto: "AUTENTICAÇÃO DE PLANTAS", andamento: 5, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLA", assunto: "AUTORIZAÇÃO", andamento: 2, q1: 2, q2: 0, q3: 1, q4: 1 },
+      { setor: "CLA", assunto: "AUTORIZAÇÃO AMBIENTAL", andamento: 4, q1: 1, q2: 0, q3: 2, q4: 2 },
+      { setor: "GELAP", assunto: "AUTORIZAÇÃO PARA IMPLANTAÇÃO DE AUDIO VISUAL, FOLHETO E PROSPECTO", andamento: 1, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "GELAP", assunto: "AUTORIZAÇÃO PARA IMPLANTAÇÃO DE GALHARDETE, ESTANDARTE, SIMILARES E MURO", andamento: 1, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "GELAP", assunto: "AUTORIZAÇÃO PARA IMPLANTAÇÃO DE LETREIRO, TOLDO, TAPUME, PROTETOR DE OBRAS E EQUIPAMENTOS AMBULANTES", andamento: 5, q1: 1, q2: 3, q3: 1, q4: 1 },
+      { setor: "GELAP", assunto: "AUTORIZAÇÃO PARA IMPLANTAÇÃO DE OUTDOOR, PAÍNEL, TÓTEM E EMPENA", andamento: 9, q1: 1, q2: 2, q3: 1, q4: 0 },
+      { setor: "CLU", assunto: "AUTORIZAÇÃO PARA LIBERAÇÃO DE LOTES / UNIDADES CAUCIONADAS", andamento: 1, q1: 2, q2: 0, q3: 0, q4: 0 },
+      { setor: "CPA", assunto: "AUTORIZAÇÃO PARA PODA OU CORTE DE ARVORES", andamento: 52, q1: 21, q2: 22, q3: 28, q4: 17 },
+      { setor: "CLA", assunto: "AUTORIZAÇÃO PARA SUPRESSÃO DE VEGETAÇÃO (ASV)", andamento: 17, q1: 1, q2: 2, q3: 8, q4: 3 },
+      { setor: "CLA", assunto: "BAIXA DE LICENÇA AMBIENTAL", andamento: 1, q1: 0, q2: 0, q3: 1, q4: 2 },
+      { setor: "CLA", assunto: "CERTIDÃO AMBIENTAL", andamento: 9, q1: 3, q2: 0, q3: 3, q4: 4 },
+      { setor: "CLU", assunto: "CERTIDÃO DE DEMOLIÇÃO", andamento: 0, q1: 3, q2: 2, q3: 5, q4: 0 },
+      { setor: "CLU", assunto: "CERTIDÃO DE EDIFICAÇÃO", andamento: 8, q1: 0, q2: 1, q3: 0, q4: 0 },
+      { setor: "CIM", assunto: "CERTIDÃO DE INFORMAÇÃO DE ÁREA", andamento: 9, q1: 9, q2: 5, q3: 31, q4: 27 },
+      { setor: "CPP", assunto: "CONSULTA PRÉVIA", andamento: 52, q1: 33, q2: 27, q3: 43, q4: 30 },
+      { setor: "CIM", assunto: "CÓPIA DE PLANTA DE PARCELAMENTO APROVADO", andamento: 11, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CIM", assunto: "DECLARAÇÃO DE ENDEREÇO DO IMÓVEL", andamento: 4, q1: 22, q2: 12, q3: 24, q4: 16 },
+      { setor: "CLA", assunto: "DISPENSA DE LICENÇA AMBIENTAL", andamento: 28, q1: 0, q2: 4, q3: 23, q4: 18 },
+      { setor: "CLA", assunto: "INEXIGIBILIDADE DE LICENCIAMENTO AMBIENTAL", andamento: 20, q1: 41, q2: 21, q3: 14, q4: 5 },
+      { setor: "CLA", assunto: "LICENÇA AMBIENTAL DE ALTERAÇÃO (LAA)", andamento: 4, q1: 3, q2: 0, q3: 1, q4: 3 },
+      { setor: "CLA", assunto: "LICENÇA AMBIENTAL DE OPERAÇÃO (LAO)", andamento: 6, q1: 0, q2: 0, q3: 0, q4: 1 },
+      { setor: "CLA", assunto: "LICENÇA AMBIENTAL PRÉVIA (LAP)", andamento: 1, q1: 1, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLA", assunto: "LICENÇA AMBIENTAL SIMPLIFICADA (LAS)", andamento: 50, q1: 19, q2: 20, q3: 28, q4: 16 },
+      { setor: "CLA", assunto: "LICENÇA ESPECÍFICA PARA EXPLORAÇÃO DE SUBSTÂNCIAS MINERAIS", andamento: 2, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLU", assunto: "LICENÇA PARA AMEMBRAMENTO", andamento: 29, q1: 2, q2: 1, q3: 2, q4: 2 },
+      { setor: "CLU", assunto: "LICENÇA PARA AMPLIAÇÃO E/OU REFORMA DO IMÓVEL", andamento: 89, q1: 17, q2: 13, q3: 26, q4: 21 },
+      { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE EDIFICAÇÃO PLURIRESIDENCIAL", andamento: 71, q1: 2, q2: 8, q3: 10, q4: 8 },
+      { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE EDIFICAÇÃO UNIRESIDENCIAL", andamento: 155, q1: 110, q2: 70, q3: 88, q4: 85 },
+      { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE ESTABELECIMENTOS NÃO RESIDENCIAIS", andamento: 64, q1: 6, q2: 6, q3: 6, q4: 9 },
+      { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE MURO /GRADIL/CONTENÇÃO", andamento: 35, q1: 1, q2: 3, q3: 5, q4: 5 },
+      { setor: "CLU", assunto: "LICENÇA PARA CONSTRUÇÃO DE URBANIZAÇÃO INTEGRADA / REURBANIZAÇÃO INTEGRADA", andamento: 11, q1: 0, q2: 1, q3: 1, q4: 2 },
+      { setor: "CLU", assunto: "LICENÇA PARA DEMOLIÇÃO", andamento: 13, q1: 3, q2: 7, q3: 6, q4: 8 },
+      { setor: "CLU", assunto: "LICENÇA PARA DESMEMBRAMENTO / DESDOBRO", andamento: 80, q1: 7, q2: 7, q3: 10, q4: 5 },
+      { setor: "GELAP", assunto: "LICENÇA PARA FUNCIONAMENTO DE PARQUES DE DIVERSÕES E CIRCO", andamento: 5, q1: 0, q2: 0, q3: 0, q4: 3 },
+      { setor: "CLU", assunto: "LICENÇA PARA IMPLANTAÇÃO DE CONDOMÍNIO DE LOTES", andamento: 11, q1: 0, q2: 0, q3: 2, q4: 0 },
+      { setor: "CLU", assunto: "LICENÇA PARA IMPLANTAÇÃO DE TAPUME", andamento: 2, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "GELAP", assunto: "LICENÇA PARA INSTALAÇÃO EQUIPAMENTO FIXO EM LOGRADOURO PÚBLICO", andamento: 15, q1: 5, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLU", assunto: "LICENÇA PARA LOTEAMENTO / RELOTEAMENTO", andamento: 11, q1: 1, q2: 1, q3: 2, q4: 2 },
+      { setor: "CLU", assunto: "LICENÇA PARA OBRAS DE INFRAESTRUTURA", andamento: 49, q1: 3, q2: 3, q3: 6, q4: 3 },
+      { setor: "GELAP", assunto: "LICENÇA PARA REALIZAÇÃO DE EVENTOS EM ÁREA PRIVADA", andamento: 6, q1: 0, q2: 0, q3: 0, q4: 1 },
+      { setor: "GELAP", assunto: "LICENÇA PARA REALIZAÇÃO DE EVENTOS EM ÁREA PÚBLICA", andamento: 45, q1: 1, q2: 4, q3: 5, q4: 1 },
+      { setor: "GELAP", assunto: "LICENÇA PARA REALIZAÇÃO DE EVENTOS REFERENTES A DIVULGAÇÃO COMERCIAL (STANDS DE VENDAS, AÇÕES DE PANFLETAGENS, DIVULGAÇÃO DE PRODUTOS E OUTRAS AÇÕES PROMOCIONAIS)", andamento: 2, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLU", assunto: "LICENÇA PARA REMEMBRAMENTO", andamento: 27, q1: 1, q2: 5, q3: 4, q4: 6 },
+      { setor: "CLU", assunto: "LICENÇA PARA REPAROS GERAIS", andamento: 7, q1: 3, q2: 1, q3: 2, q4: 1 },
+      { setor: "CLA", assunto: "LICENÇA PARA TERRAPLANAGEM", andamento: 38, q1: 8, q2: 7, q3: 16, q4: 10 },
+      { setor: "CLU", assunto: "MODIFICAÇÃO DO PROJETO", andamento: 19, q1: 10, q2: 6, q3: 6, q4: 3 },
+      { setor: "CLU", assunto: "OUTROS SERVIÇOS", andamento: 49, q1: 6, q2: 2, q3: 2, q4: 6 },
+      { setor: "CLA", assunto: "OUTROS SERVIÇOS", andamento: 40, q1: 2, q2: 1, q3: 3, q4: 1 },
+      { setor: "CLA", assunto: "PRORROGAÇÃO DE LICENÇA/AUTORIZAÇÃO", andamento: 1, q1: 0, q2: 0, q3: 0, q4: 1 },
+      // Duas entradas de RECONSIDERAÇÃO na CLU (3+8=11 em andamento; 1+0=1 concluído no Q1) unificadas:
+      { setor: "CLU", assunto: "RECONSIDERAÇÃO DE PARECER/PROCESSO", andamento: 11, q1: 1, q2: 0, q3: 0, q4: 0 },
+      { setor: "GELAP", assunto: "RECONSIDERAÇÃO DE PARECER/PROCESSO", andamento: 1, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLA", assunto: "RECONSIDERAÇÃO DE PARECER/PROCESSO", andamento: 6, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "COGEFIN", assunto: "RECONSIDERAÇÃO DE PARECER/PROCESSO", andamento: 2, q1: 0, q2: 0, q3: 0, q4: 1 },
+      { setor: "CPP", assunto: "RECONSIDERAÇÃO DE PARECER/PROCESSO", andamento: 8, q1: 0, q2: 1, q3: 0, q4: 0 },
+      { setor: "CLA", assunto: "RENOVAÇÃO DE LICENÇA AMBIENTAL (RLA)", andamento: 40, q1: 5, q2: 7, q3: 10, q4: 8 },
+      { setor: "CLU", assunto: "RENOVAÇÃO DE LICENÇA DE CONSTRUÇÃO", andamento: 15, q1: 0, q2: 1, q3: 3, q4: 3 },
+      { setor: "GELAP", assunto: "RENOVAÇÃO DE LICENÇA PARA INSTALAÇÃO EQUIPAMENTO FIXO EM LOGRADOURO PÚBLICO", andamento: 13, q1: 7, q2: 2, q3: 1, q4: 0 },
+      { setor: "GELAP", assunto: "RENOVAÇÃO DO ALVARÁ DE PUBLICIDADE", andamento: 72, q1: 39, q2: 26, q3: 15, q4: 9 },
+      { setor: "CIM", assunto: "SOLICITAÇÃO DE CÓPIA DE PROCESSO PARCIAL (ALVARÁ E/OU PLANTA E/OU CERTIDÃO)", andamento: 42, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CIM", assunto: "SOLICITAÇÃO DE CÓPIA DE PROCESSO TOTAL", andamento: 60, q1: 0, q2: 0, q3: 0, q4: 0 },
+      { setor: "CLU", assunto: "TERMO DE RECONHECIMENTO DE EDIFICAÇÃO CONCLUÍDA - TREC", andamento: 184, q1: 37, q2: 39, q3: 43, q4: 57 },
+      { setor: "CLA", assunto: "TRANSFERÊNCIA DA TITULARIDADE", andamento: 2, q1: 1, q2: 1, q3: 2, q4: 0 },
+      { setor: "CLU", assunto: "TRANSFERÊNCIA DE TITULARIDADE DE ALVARÁ", andamento: 4, q1: 0, q2: 3, q3: 0, q4: 2 },
+      { setor: "CLU", assunto: "TRANSFERÊNCIA OU CANCELAMENTO DE RESPONSÁVEL TÉCNICO", andamento: 11, q1: 3, q2: 0, q3: 1, q4: 4 }
+    ].map(d => {
+      const concluidos = d.q1 + d.q2 + d.q3 + d.q4;
+      return { ...d, concluidos, total: d.andamento + concluidos };
+    });
+
+    // Série histórica de Processos Em Andamento ao final de cada trimestre (SIS-SEDUR)
+    const SERIE_ANDAMENTO_HIST = [
+      { key: "Q1", label: "1º Trimestre", corte: "31/03/2026", valor: 1681 },
+      { key: "Q2", label: "2º Trimestre", corte: "30/06/2026", valor: 3321 },
+      { key: "Q3", label: "3º Trimestre", corte: "30/09/2026", valor: 3427 },
+      { key: "Q4", label: "4º Trimestre", corte: "21/12/2026", valor: 3584 }
+    ];
+
+    // Paleta variada de cores (sem texto branco)
+    const CORES_VARIADAS = [
+      "#7c3aed", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899",
+      "#6366f1", "#14b8a6", "#f97316", "#8b5cf6", "#06b6d4",
+      "#84cc16", "#e11d48", "#3b82f6", "#a855f7", "#eab308"
+    ];
+
+    // Estado dos filtros
+    const state = {
+      trimestre: "TODOS",
+      setor: "TODOS",
+      assunto: "TODOS",
+      status: "AMBOS",
+      busca: ""
+    };
+
+    // Instâncias Chart.js
+    const charts = {};
+
+    // =========================================================================
+    // 2. FUNÇÕES AUXILIARES DE FORMATAÇÃO E CÁLCULO
+    // =========================================================================
+    const fmtNum = (n) => Number(n || 0).toLocaleString("pt-BR");
+    const fmtPct = (num, den) => {
+      if (!den || den === 0) return "0,00%";
+      return ((num / den) * 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+    };
+    const truncar = (txt, max = 38) => (txt.length > max ? txt.slice(0, max - 1) + "…" : txt);
+
+    function getConcluidosPorFiltro(item, tri) {
+      if (tri === "Q1") return item.q1;
+      if (tri === "Q2") return item.q2;
+      if (tri === "Q3") return item.q3;
+      if (tri === "Q4") return item.q4;
+      return item.concluidos;
+    }
+
+    function mostrarToast(msg) {
+      const box = document.getElementById("toastContainer");
+      const txt = document.getElementById("toastText");
+      txt.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    // Configuração padrão de tooltips do Chart.js (fundo claro e texto escuro — SEM TEXTO BRANCO)
+    const TOOLTIP_LIGHT = {
+      backgroundColor: "#ffffff",
+      titleColor: "#3b0764",
+      bodyColor: "#1e1b4b",
+      borderColor: "#a78bfa",
+      borderWidth: 1.2,
+      padding: 8,
+      titleFont: { size: 11.5, weight: "bold", family: "Inter" },
+      bodyFont: { size: 11, family: "Inter" }
+    };
+
+    // =========================================================================
+    // 3. POPULAÇÃO DE FILTROS
+    // =========================================================================
+    function popularSetores() {
+      const sel = document.getElementById("filtroSetor");
+      const setores = [...new Set(RAW_DATA.map(d => d.setor))].sort();
+      setores.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+      });
+    }
+
+    function popularAssuntos() {
+      const sel = document.getElementById("filtroAssunto");
+      const valorAnterior = sel.value;
+      const base = state.setor === "TODOS" ? RAW_DATA : RAW_DATA.filter(d => d.setor === state.setor);
+      const assuntos = [...new Set(base.map(d => d.assunto))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+      sel.innerHTML = `<option value="TODOS">Todos os Assuntos (${assuntos.length})</option>`;
+      assuntos.forEach(a => {
+        const opt = document.createElement("option");
+        opt.value = a;
+        opt.textContent = a;
+        sel.appendChild(opt);
+      });
+
+      if (assuntos.includes(valorAnterior)) {
+        sel.value = valorAnterior;
+      } else {
+        sel.value = "TODOS";
+        state.assunto = "TODOS";
+      }
+    }
+
+    // =========================================================================
+    // 4. FILTRAGEM E RENDERIZAÇÃO PRINCIPAL
+    // =========================================================================
+    function getDadosFiltrados() {
+      return RAW_DATA.filter(d => {
+        if (state.setor !== "TODOS" && d.setor !== state.setor) return false;
+        if (state.assunto !== "TODOS" && d.assunto !== state.assunto) return false;
+        return true;
+      });
+    }
+
+    function renderizarTudo() {
+      try {
+        const dados = getDadosFiltrados();
+        const totalBaseDepurada = RAW_DATA.reduce((acc, d) => acc + d.total, 0);
+
+        // Somas do recorte
+        const somaAnd = dados.reduce((acc, d) => acc + d.andamento, 0);
+        const somaQ1 = dados.reduce((acc, d) => acc + d.q1, 0);
+        const somaQ2 = dados.reduce((acc, d) => acc + d.q2, 0);
+        const somaQ3 = dados.reduce((acc, d) => acc + d.q3, 0);
+        const somaQ4 = dados.reduce((acc, d) => acc + d.q4, 0);
+        const somaConcAno = somaQ1 + somaQ2 + somaQ3 + somaQ4;
+        const somaConcRecorte = dados.reduce((acc, d) => acc + getConcluidosPorFiltro(d, state.trimestre), 0);
+
+        // Total considerado nos KPIs conforme filtro de status
+        const totalMovimentado = state.status === "CONCLUIDOS"
+          ? somaConcRecorte
+          : state.status === "ANDAMENTO"
+            ? somaAnd
+            : somaConcRecorte + somaAnd;
+
+        // Badge de visão ativa
+        const nomeTri = {
+          TODOS: "Ano 2026 Completo",
+          Q1: "1º Trimestre",
+          Q2: "2º Trimestre",
+          Q3: "3º Trimestre",
+          Q4: "4º Trimestre"
+        }[state.trimestre];
+        const nomeStatus = {
+          AMBOS: "Concluídos + Em Andamento",
+          CONCLUIDOS: "Somente Concluídos",
+          ANDAMENTO: "Somente Em Andamento"
+        }[state.status];
+        document.getElementById("badgeFiltroAtivo").textContent =
+          `${nomeTri} | ${state.setor === "TODOS" ? "Todos Setores" : state.setor} | ${nomeStatus}`;
+
+        // Atualizar KPIs
+        document.getElementById("kpiTotal").textContent = fmtNum(totalMovimentado);
+        document.getElementById("kpiTotalSub").textContent =
+          `${fmtPct(somaConcAno + somaAnd, totalBaseDepurada)} da base depurada (4.239)`;
+
+        document.getElementById("kpiConcluidosLabel").textContent =
+          state.trimestre === "TODOS" ? "Processos Concluídos (2026)" : `Concluídos (${nomeTri})`;
+        document.getElementById("kpiConcluidos").textContent = fmtNum(somaConcRecorte);
+        document.getElementById("kpiConcluidosSub").textContent =
+          state.trimestre === "TODOS"
+            ? `${fmtPct(somaConcRecorte, somaConcRecorte + somaAnd)} do total do recorte`
+            : `${fmtPct(somaConcRecorte, somaConcAno)} dos concluídos do ano (${fmtNum(somaConcAno)})`;
+
+        document.getElementById("kpiAndamento").textContent = fmtNum(somaAnd);
+        document.getElementById("kpiAndamentoSub").textContent =
+          `${fmtPct(somaAnd, somaConcAno + somaAnd)} do recorte anual`;
+
+        document.getElementById("kpiTaxa").textContent = fmtPct(somaConcRecorte, somaConcRecorte + somaAnd);
+        document.getElementById("kpiTaxaSub").textContent =
+          state.trimestre === "TODOS" ? "Concluídos 2026 / Total 2026" : `Concluídos ${nomeTri} / (${nomeTri} + Estoque)`;
+
+        const mediaTri = somaConcAno / 4;
+        document.getElementById("kpiMediaTri").textContent = mediaTri.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+        document.getElementById("kpiMediaTriSub").textContent =
+          `1º Sem: ${fmtNum(somaQ1 + somaQ2)} | 2º Sem: ${fmtNum(somaQ3 + somaQ4)}`;
+
+        // Renderizar gráficos
+        renderChartConcluidosTri(somaQ1, somaQ2, somaQ3, somaQ4);
+        renderChartAndamentoHist();
+        renderChartSetores(dados);
+        renderChartProporcao(somaConcRecorte, somaAnd);
+
+        // Regra adaptativa: Assunto Único vs Top 15
+        const isAssuntoUnico = state.assunto !== "TODOS";
+        document.getElementById("secaoRankingAssuntos").classList.toggle("hidden", isAssuntoUnico);
+        document.getElementById("secaoAssuntoUnico").classList.toggle("hidden", !isAssuntoUnico);
+
+        if (isAssuntoUnico) {
+          renderSecaoAssuntoUnico(dados);
+        } else {
+          renderChartsTopAssuntos(dados);
+        }
+
+        // Renderizar Cards Didáticos
+        renderCardsPeriodos(somaQ1, somaQ2, somaQ3, somaQ4, somaAnd);
+        renderCardsTrimestres(somaQ1, somaQ2, somaQ3, somaQ4);
+
+        // Renderizar Tabela
+        renderTabela(dados);
+      } catch (err) {
+        console.error("Erro ao renderizar painel:", err);
+        mostrarToast("Ocorreu um erro ao atualizar os gráficos. Verifique o console.");
+      }
+    }
+
+    // =========================================================================
+    // 5. GRÁFICOS CHART.JS
+    // =========================================================================
+    function criarOuAtualizarChart(id, config) {
+      if (charts[id]) {
+        charts[id].destroy();
+      }
+      const ctx = document.getElementById(id).getContext("2d");
+      charts[id] = new Chart(ctx, config);
+    }
+
+    function renderChartConcluidosTri(q1, q2, q3, q4) {
+      const vals = [q1, q2, q3, q4];
+      const total = q1 + q2 + q3 + q4;
+      document.getElementById("tagConcluidosTri").textContent = `Total Concluídos: ${fmtNum(total)}`;
+
+      const coresBase = ["#8b5cf6", "#0ea5e9", "#10b981", "#f59e0b"];
+      const keys = ["Q1", "Q2", "Q3", "Q4"];
+      const bgColors = keys.map((k, i) =>
+        state.trimestre === "TODOS" || state.trimestre === k ? coresBase[i] : "#e2e8f0"
+      );
+
+      criarOuAtualizarChart("chartConcluidosTri", {
+        type: "bar",
+        data: {
+          labels: ["1º Trimestre", "2º Trimestre", "3º Trimestre", "4º Trimestre"],
+          datasets: [
+            {
+              label: "Concluídos",
+              data: vals,
+              backgroundColor: bgColors,
+              borderColor: "#3b0764",
+              borderWidth: 1,
+              borderRadius: 6
+            },
+            {
+              type: "line",
+              label: "Média Trimestral",
+              data: [total / 4, total / 4, total / 4, total / 4],
+              borderColor: "#be185d",
+              borderDash: [5, 4],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#1e1b4b", font: { size: 11 } } },
+            tooltip: {
+              ...TOOLTIP_LIGHT,
+              callbacks: {
+                label: (ctx) => {
+                  const v = ctx.parsed.y;
+                  if (ctx.datasetIndex === 1) return `Média: ${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}`;
+                  return `Concluídos: ${fmtNum(v)} (${fmtPct(v, total)})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#1e1b4b", font: { size: 11, weight: "600" } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#334155", font: { size: 10.5 } }, grid: { color: "#ede9fe" } }
+          }
+        }
+      });
+    }
+
+    function renderChartAndamentoHist() {
+      const vals = SERIE_ANDAMENTO_HIST.map(s => s.valor);
+      const variacoes = [0, 97.56, 3.19, 4.58];
+      const bgColors = SERIE_ANDAMENTO_HIST.map((s, i) => {
+        const pal = ["#a78bfa", "#fb923c", "#38bdf8", "#f43f5e"];
+        return state.trimestre === "TODOS" || state.trimestre === s.key ? pal[i] : "#e2e8f0";
+      });
+
+      criarOuAtualizarChart("chartAndamentoHist", {
+        type: "bar",
+        data: {
+          labels: SERIE_ANDAMENTO_HIST.map(s => `${s.label} (${s.corte.slice(0, 5)})`),
+          datasets: [
+            {
+              label: "Em Andamento (SIS-SEDUR)",
+              data: vals,
+              backgroundColor: bgColors,
+              borderColor: "#4c1d95",
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "Tendência de Estoque",
+              data: vals,
+              borderColor: "#6d28d9",
+              backgroundColor: "#ddd6fe",
+              borderWidth: 2,
+              pointRadius: 4,
+              pointBackgroundColor: "#f59e0b",
+              tension: 0.25,
+              yAxisID: "y"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#1e1b4b", font: { size: 11 } } },
+            tooltip: {
+              ...TOOLTIP_LIGHT,
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.datasetIndex === 1) return null;
+                  const idx = ctx.dataIndex;
+                  const varTxt = idx === 0 ? "Base inicial" : `+${variacoes[idx].toLocaleString("pt-BR")}% vs tri anterior`;
+                  return `Em Andamento: ${fmtNum(ctx.parsed.y)} (${varTxt})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#1e1b4b", font: { size: 10.5, weight: "600" } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#334155", font: { size: 10.5 } }, grid: { color: "#ede9fe" } }
+          }
+        }
+      });
+    }
+
+    function renderChartSetores(dados) {
+      const mapa = {};
+      dados.forEach(d => {
+        if (!mapa[d.setor]) mapa[d.setor] = { conc: 0, and: 0 };
+        mapa[d.setor].conc += getConcluidosPorFiltro(d, state.trimestre);
+        mapa[d.setor].and += d.andamento;
+      });
+
+      const lista = Object.entries(mapa)
+        .map(([setor, v]) => ({ setor, conc: v.conc, and: v.and, total: v.conc + v.and }))
+        .sort((a, b) => {
+          const valA = state.status === "CONCLUIDOS" ? a.conc : state.status === "ANDAMENTO" ? a.and : a.total;
+          const valB = state.status === "CONCLUIDOS" ? b.conc : state.status === "ANDAMENTO" ? b.and : b.total;
+          return valB - valA;
+        });
+
+      const totalGeral = lista.reduce((acc, x) => acc + (state.status === "CONCLUIDOS" ? x.conc : state.status === "ANDAMENTO" ? x.and : x.total), 0);
+
+      if (lista.length > 0) {
+        const lider = lista[0];
+        const valLider = state.status === "CONCLUIDOS" ? lider.conc : state.status === "ANDAMENTO" ? lider.and : lider.total;
+        document.getElementById("tagSetorLider").textContent =
+          `Maior volume: ${lider.setor} (${fmtNum(valLider)} | ${fmtPct(valLider, totalGeral)})`;
+      }
+
+      const datasets = [];
+      if (state.status === "AMBOS" || state.status === "CONCLUIDOS") {
+        datasets.push({
+          label: "Concluídos",
+          data: lista.map(x => x.conc),
+          backgroundColor: "#10b981",
+          borderColor: "#065f46",
+          borderWidth: 1,
+          borderRadius: 5
+        });
+      }
+      if (state.status === "AMBOS" || state.status === "ANDAMENTO") {
+        datasets.push({
+          label: "Em Andamento",
+          data: lista.map(x => x.and),
+          backgroundColor: "#f59e0b",
+          borderColor: "#92400e",
+          borderWidth: 1,
+          borderRadius: 5
+        });
+      }
+
+      criarOuAtualizarChart("chartSetores", {
+        type: "bar",
+        data: {
+          labels: lista.map(x => x.setor),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#1e1b4b", font: { size: 11 } } },
+            tooltip: {
+              ...TOOLTIP_LIGHT,
+              callbacks: {
+                label: (ctx) => {
+                  const item = lista[ctx.dataIndex];
+                  const val = ctx.parsed.y;
+                  const pctSetor = fmtPct(val, item.total);
+                  const pctGeral = fmtPct(val, totalGeral);
+                  return `${ctx.dataset.label}: ${fmtNum(val)} (${pctSetor} do setor | ${pctGeral} do recorte)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: state.status === "AMBOS", ticks: { color: "#1e1b4b", font: { size: 11, weight: "700" } }, grid: { display: false } },
+            y: { stacked: state.status === "AMBOS", beginAtZero: true, ticks: { color: "#334155", font: { size: 10.5 } }, grid: { color: "#ede9fe" } }
+          }
+        }
+      });
+    }
+
+    function renderChartProporcao(conc, and) {
+      const total = conc + and;
+      document.getElementById("propConcVal").textContent = `${fmtNum(conc)} (${fmtPct(conc, total)})`;
+      document.getElementById("propAndVal").textContent = `${fmtNum(and)} (${fmtPct(and, total)})`;
+
+      const dataVals = state.status === "CONCLUIDOS"
+        ? [conc, 0]
+        : state.status === "ANDAMENTO"
+          ? [0, and]
+          : [conc, and];
+
+      criarOuAtualizarChart("chartProporcao", {
+        type: "doughnut",
+        data: {
+          labels: ["Concluídos", "Em Andamento"],
+          datasets: [{
+            data: dataVals,
+            backgroundColor: ["#10b981", "#f59e0b"],
+            borderColor: "#ffffff",
+            borderWidth: 2,
+            hoverOffset: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "60%",
+          plugins: {
+            legend: { position: "bottom", labels: { color: "#1e1b4b", font: { size: 11, weight: "600" }, padding: 10 } },
+            tooltip: {
+              ...TOOLTIP_LIGHT,
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${fmtNum(ctx.parsed)} (${fmtPct(ctx.parsed, total)})`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. RANKINGS TOP 15 (MODO GERAL / SEM ASSUNTO ÚNICO)
+    // =========================================================================
+    function renderChartsTopAssuntos(dados) {
+      // Agrega por assunto (caso exista mesmo assunto em setores diferentes)
+      const agg = {};
+      dados.forEach(d => {
+        if (!agg[d.assunto]) agg[d.assunto] = { conc: 0, and: 0 };
+        agg[d.assunto].conc += getConcluidosPorFiltro(d, state.trimestre);
+        agg[d.assunto].and += d.andamento;
+      });
+
+      const arr = Object.entries(agg).map(([assunto, v]) => ({ assunto, conc: v.conc, and: v.and }));
+      const totalConc = arr.reduce((a, b) => a + b.conc, 0);
+      const totalAnd = arr.reduce((a, b) => a + b.and, 0);
+
+      const topConc = [...arr].filter(x => x.conc > 0).sort((a, b) => b.conc - a.conc).slice(0, 15);
+      const topAnd = [...arr].filter(x => x.and > 0).sort((a, b) => b.and - a.and).slice(0, 15);
+
+      // Controle de visibilidade conforme filtro de status
+      const cardC = document.getElementById("cardTopConcluidos");
+      const cardA = document.getElementById("cardTopAndamento");
+      cardC.classList.toggle("hidden", state.status === "ANDAMENTO");
+      cardA.classList.toggle("hidden", state.status === "CONCLUIDOS");
+      cardC.classList.toggle("lg:col-span-2", state.status === "CONCLUIDOS");
+      cardA.classList.toggle("lg:col-span-2", state.status === "ANDAMENTO");
+
+      // Títulos exatos exigidos quando nenhum Setor/Assunto estiver selecionado
+      const semFiltroSetor = state.setor === "TODOS";
+      document.getElementById("tituloTopConcluidos").textContent = semFiltroSetor
+        ? "Top 15 Assuntos (Concluídos)"
+        : `Principais Assuntos Concluídos — ${state.setor}`;
+      document.getElementById("tituloTopAndamento").textContent = semFiltroSetor
+        ? "Top 15 Assuntos com Processos em Andamento"
+        : `Principais Assuntos em Andamento — ${state.setor}`;
+
+      document.getElementById("badgeTopConc").textContent = `Top ${topConc.length}`;
+      document.getElementById("badgeTopAnd").textContent = `Top ${topAnd.length}`;
+
+      if (state.status !== "ANDAMENTO") {
+        criarOuAtualizarChart("chartTopConcluidos", {
+          type: "bar",
+          data: {
+            labels: topConc.map(x => truncar(x.assunto, 36)),
+            datasets: [{
+              label: "Concluídos",
+              data: topConc.map(x => x.conc),
+              backgroundColor: topConc.map((_, i) => CORES_VARIADAS[i % CORES_VARIADAS.length]),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                ...TOOLTIP_LIGHT,
+                callbacks: {
+                  title: (items) => topConc[items[0].dataIndex].assunto,
+                  label: (ctx) => `Concluídos: ${fmtNum(ctx.parsed.x)} (${fmtPct(ctx.parsed.x, totalConc)})`
+                }
+              }
+            },
+            scales: {
+              x: { beginAtZero: true, ticks: { color: "#334155", font: { size: 10 } }, grid: { color: "#ede9fe" } },
+              y: { ticks: { color: "#1e1b4b", font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      if (state.status !== "CONCLUIDOS") {
+        criarOuAtualizarChart("chartTopAndamento", {
+          type: "bar",
+          data: {
+            labels: topAnd.map(x => truncar(x.assunto, 36)),
+            datasets: [{
+              label: "Em Andamento",
+              data: topAnd.map(x => x.and),
+              backgroundColor: topAnd.map((_, i) => CORES_VARIADAS[(i + 3) % CORES_VARIADAS.length]),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                ...TOOLTIP_LIGHT,
+                callbacks: {
+                  title: (items) => topAnd[items[0].dataIndex].assunto,
+                  label: (ctx) => `Em Andamento: ${fmtNum(ctx.parsed.x)} (${fmtPct(ctx.parsed.x, totalAnd)})`
+                }
+              }
+            },
+            scales: {
+              x: { beginAtZero: true, ticks: { color: "#334155", font: { size: 10 } }, grid: { color: "#ede9fe" } },
+              y: { ticks: { color: "#1e1b4b", font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. GRÁFICOS DEDICADOS PARA ASSUNTO ÚNICO (SEM TOP 5 / TOP 10 / TOP 15)
+    // =========================================================================
+    function renderSecaoAssuntoUnico(dados) {
+      const assuntoNome = state.assunto;
+      const setoresDoAssunto = [...new Set(dados.map(d => d.setor))];
+      const q1 = dados.reduce((a, d) => a + d.q1, 0);
+      const q2 = dados.reduce((a, d) => a + d.q2, 0);
+      const q3 = dados.reduce((a, d) => a + d.q3, 0);
+      const q4 = dados.reduce((a, d) => a + d.q4, 0);
+      const conc = q1 + q2 + q3 + q4;
+      const and = dados.reduce((a, d) => a + d.andamento, 0);
+      const tot = conc + and;
+      const sem1 = q1 + q2;
+      const sem2 = q3 + q4;
+
+      document.getElementById("tituloAssuntoUnico").textContent = assuntoNome;
+      document.getElementById("badgesAssuntoUnico").innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-violet-200 text-violet-950 font-bold border border-violet-400">Setor(es): ${setoresDoAssunto.join(", ")}</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-950 font-bold border border-emerald-300">Concluídos: ${fmtNum(conc)} (${fmtPct(conc, tot)})</span>
+        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-950 font-bold border border-amber-300">Em Andamento: ${fmtNum(and)} (${fmtPct(and, tot)})</span>
+      `;
+
+      // Gráfico 1: Ritmo Trimestral (Linha + Área)
+      const media = conc / 4;
+      criarOuAtualizarChart("chartUnicoRitmo", {
+        type: "line",
+        data: {
+          labels: ["1º Tri", "2º Tri", "3º Tri", "4º Tri"],
+          datasets: [
+            {
+              label: "Concluídos no Trimestre",
+              data: [q1, q2, q3, q4],
+              borderColor: "#7c3aed",
+              backgroundColor: "rgba(124, 58, 237, 0.16)",
+              fill: true,
+              tension: 0.3,
+              pointRadius: 5,
+              pointBackgroundColor: ["#8b5cf6", "#0ea5e9", "#10b981", "#f59e0b"]
+            },
+            {
+              label: "Média Trimestral",
+              data: [media, media, media, media],
+              borderColor: "#e11d48",
+              borderDash: [4, 4],
+              borderWidth: 1.8,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#1e1b4b", font: { size: 10.5 } } },
+            tooltip: {
+              ...TOOLTIP_LIGHT,
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} (${fmtPct(ctx.parsed.y, conc)})`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#1e1b4b", font: { size: 10.5 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#334155", font: { size: 10 } }, grid: { color: "#ede9fe" } }
+          }
+        }
+      });
+
+      // Gráfico 2: Comparativo Semestral vs Estoque
+      criarOuAtualizarChart("chartUnicoSemestre", {
+        type: "bar",
+        data: {
+          labels: ["1º Semestre", "2º Semestre", "Em Andamento"],
+          datasets: [{
+            label: "Quantidade",
+            data: [sem1, sem2, and],
+            backgroundColor: ["#0ea5e9", "#10b981", "#f59e0b"],
+            borderColor: ["#0369a1", "#065f46", "#92400e"],
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...TOOLTIP_LIGHT,
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${fmtNum(ctx.parsed.y)} (${fmtPct(ctx.parsed.y, tot)} do total do assunto)`
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#1e1b4b", font: { size: 10.5, weight: "600" } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#334155", font: { size: 10 } }, grid: { color: "#ede9fe" } }
+          }
+        }
+      });
+
+      // Gráfico 3: Peso no Setor vs Outros Assuntos do(s) mesmo(s) Setor(es)
+      const totalSetoresEnvolvidos = RAW_DATA
+        .filter(d => setoresDoAssunto.includes(d.setor))
+        .reduce((a, d) => a + d.total, 0);
+      const outrosNoSetor = Math.max(0, totalSetoresEnvolvidos - tot);
+
+      criarOuAtualizarChart("chartUnicoPeso", {
+        type: "polarArea",
+        data: {
+          labels: ["Este Assunto (Total)", "Demais Assuntos do(s) Setor(es)"],
+          datasets: [{
+            data: [tot, outrosNoSetor],
+            backgroundColor: ["rgba(124, 58, 237, 0.78)", "rgba(56, 189, 248, 0.55)"],
+            borderColor: ["#5b21b6", "#0284c7"],
+            borderWidth: 1.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { color: "#1e1b4b", font: { size: 10 } } },
+            tooltip: {
+              ...TOOLTIP_LIGHT,
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${fmtNum(ctx.parsed.r)} (${fmtPct(ctx.parsed.r, totalSetoresEnvolvidos)})`
+              }
+            }
+          },
+          scales: {
+            r: { ticks: { display: false }, grid: { color: "#e9d5ff" } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 8. CARDS DIDÁTICOS (PERÍODOS E TRIMESTRES)
+    // =========================================================================
+    function renderCardsPeriodos(q1, q2, q3, q4, and) {
+      const concAno = q1 + q2 + q3 + q4;
+      const sem1 = q1 + q2;
+      const sem2 = q3 + q4;
+      const totalAno = concAno + and;
+      const varSem = sem1 > 0 ? ((sem2 - sem1) / sem1) * 100 : 0;
+      const varQ4vsQ3 = q3 > 0 ? ((q4 - q3) / q3) * 100 : 0;
+
+      const cards = [
+        {
+          titulo: "4º Trimestre (até 21/12)",
+          corBg: "bg-amber-50/70 border-amber-300",
+          badge: `${fmtPct(q4, concAno)} do ano`,
+          badgeCor: "bg-amber-200 text-amber-950",
+          valor: `${fmtNum(q4)} concluídos`,
+          texto: `Variação de ${varQ4vsQ3 >= 0 ? "+" : ""}${varQ4vsQ3.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% frente ao 3º Tri (${fmtNum(q3)}), considerando corte antecipado em 21/12.`
+        },
+        {
+          titulo: "1º Semestre (1º + 2º Tri)",
+          corBg: "bg-sky-50/70 border-sky-300",
+          badge: `${fmtPct(sem1, concAno)} do ano`,
+          badgeCor: "bg-sky-200 text-sky-950",
+          valor: `${fmtNum(sem1)} concluídos`,
+          texto: `Média de ${(sem1 / 2).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} processos/trimestre. Forte abertura no 1º Tri (${fmtNum(q1)}) seguida de ajuste no 2º Tri (${fmtNum(q2)}).`
+        },
+        {
+          titulo: "2º Semestre (3º + 4º Tri)",
+          corBg: "bg-emerald-50/70 border-emerald-300",
+          badge: `${fmtPct(sem2, concAno)} do ano`,
+          badgeCor: "bg-emerald-200 text-emerald-950",
+          valor: `${fmtNum(sem2)} concluídos`,
+          texto: `Avanço de ${varSem >= 0 ? "+" : ""}${varSem.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% sobre o 1º Semestre, puxado pelo pico produtivo do 3º Trimestre (${fmtNum(q3)}).`
+        },
+        {
+          titulo: "Consolidado Ano 2026",
+          corBg: "bg-violet-50/80 border-violet-300",
+          badge: `Taxa: ${fmtPct(concAno, totalAno)}`,
+          badgeCor: "bg-violet-200 text-violet-950",
+          valor: `${fmtNum(totalAno)} processos`,
+          texto: `${fmtNum(concAno)} concluídos (${fmtPct(concAno, totalAno)}) e ${fmtNum(and)} em andamento (${fmtPct(and, totalAno)}) na base depurada.`
+        }
+      ];
+
+      document.getElementById("cardsPeriodos").innerHTML = cards.map(c => `
+        <div class="card-painel p-2.5 ${c.corBg}">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <h3 class="titulo-subsecao text-xs">${c.titulo}</h3>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${c.badgeCor}">${c.badge}</span>
+          </div>
+          <div class="text-base font-extrabold text-slate-900">${c.valor}</div>
+          <p class="text-[11px] text-slate-700 mt-1 leading-snug">${c.texto}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderCardsTrimestres(q1, q2, q3, q4) {
+      const concAno = q1 + q2 + q3 + q4;
+      const itens = [
+        {
+          tri: "1º Trimestre (31/03)",
+          conc: q1,
+          est: 1681,
+          varConc: "Base inicial",
+          varEst: "Estoque inicial",
+          cor: "border-t-violet-500",
+          insight: "Início consistente de entregas com estoque controlado no fechamento de março."
+        },
+        {
+          tri: "2º Trimestre (30/06)",
+          conc: q2,
+          est: 3321,
+          varConc: q1 > 0 ? `${(((q2 - q1) / q1) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% vs 1º Tri` : "—",
+          varEst: "+1.640 (+97,56%)",
+          cor: "border-t-sky-500",
+          insight: "Forte ingresso de demandas dobrou o estoque histórico, com retração pontual nas conclusões."
+        },
+        {
+          tri: "3º Trimestre (30/09)",
+          conc: q3,
+          est: 3427,
+          varConc: q2 > 0 ? `+${(((q3 - q2) / q2) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% vs 2º Tri` : "—",
+          varEst: "+106 (+3,19%)",
+          cor: "border-t-emerald-500",
+          insight: "Melhor trimestre produtivo de 2026, contendo o ritmo de expansão do estoque em tramitação."
+        },
+        {
+          tri: "4º Trimestre (21/12)",
+          conc: q4,
+          est: 3584,
+          varConc: q3 > 0 ? `${(((q4 - q3) / q3) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% vs 3º Tri` : "—",
+          varEst: "+157 (+4,58%)",
+          cor: "border-t-rose-500",
+          insight: "Ritmo elevado de entregas mantido mesmo com recorte encerrado em 21 de dezembro."
+        }
+      ];
+
+      document.getElementById("cardsTrimestres").innerHTML = itens.map(it => `
+        <div class="card-painel p-2.5 border-t-4 ${it.cor}">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="titulo-subsecao text-xs">${it.tri}</h3>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-100 text-violet-950">${fmtPct(it.conc, concAno)}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1 text-[11px] bg-slate-50 border border-slate-200 rounded p-1.5">
+            <div>
+              <div class="text-slate-600 text-[10px]">Concluídos</div>
+              <div class="font-extrabold text-emerald-900">${fmtNum(it.conc)}</div>
+              <div class="text-[9.5px] text-slate-600">${it.varConc}</div>
+            </div>
+            <div class="border-l border-slate-200 pl-1.5">
+              <div class="text-slate-600 text-[10px]">Estoque SIS</div>
+              <div class="font-extrabold text-amber-900">${fmtNum(it.est)}</div>
+              <div class="text-[9.5px] text-slate-600">${it.varEst}</div>
+            </div>
+          </div>
+          <p class="text-[10.5px] text-slate-700 mt-1.5 leading-snug">${it.insight}</p>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 9. TABELA DETALHADA E EXPORTAÇÃO CSV
+    // =========================================================================
+    function renderTabela(dados) {
+      const termo = state.busca.trim().toLowerCase();
+      const filtrados = dados.filter(d => {
+        if (!termo) return true;
+        return d.setor.toLowerCase().includes(termo) || d.assunto.toLowerCase().includes(termo);
+      });
+
+      const totalRecorte = filtrados.reduce((acc, d) => acc + d.total, 0);
+      document.getElementById("contadorLinhas").textContent = `${filtrados.length} registro(s)`;
+
+      const tbody = document.getElementById("corpoTabela");
+      if (filtrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-4 text-center text-slate-600">Nenhum processo encontrado para os filtros aplicados.</td></tr>`;
+        document.getElementById("rodapeTabela").innerHTML = "";
+        return;
+      }
+
+      // Ordena por Total descendente
+      const ordenados = [...filtrados].sort((a, b) => b.total - a.total);
+
+      tbody.innerHTML = ordenados.map((d, idx) => `
+        <tr class="${idx % 2 === 0 ? "bg-white" : "bg-violet-50/40"} hover:bg-violet-100/60 transition">
+          <td class="py-1.5 px-2 font-bold text-violet-950">${d.setor}</td>
+          <td class="py-1.5 px-2 text-slate-900">${d.assunto}</td>
+          <td class="py-1.5 px-2 text-right font-semibold text-amber-900">${fmtNum(d.andamento)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(d.q1)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(d.q2)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(d.q3)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(d.q4)}</td>
+          <td class="py-1.5 px-2 text-right font-bold text-emerald-900">${fmtNum(d.concluidos)}</td>
+          <td class="py-1.5 px-2 text-right font-extrabold text-slate-900">${fmtNum(d.total)}</td>
+          <td class="py-1.5 px-2 text-right font-semibold text-sky-900">${fmtPct(d.concluidos, d.total)}</td>
+          <td class="py-1.5 px-2 text-right text-slate-700">${fmtPct(d.total, totalRecorte)}</td>
+        </tr>
+      `).join("");
+
+      const sAnd = ordenados.reduce((a, d) => a + d.andamento, 0);
+      const sQ1 = ordenados.reduce((a, d) => a + d.q1, 0);
+      const sQ2 = ordenados.reduce((a, d) => a + d.q2, 0);
+      const sQ3 = ordenados.reduce((a, d) => a + d.q3, 0);
+      const sQ4 = ordenados.reduce((a, d) => a + d.q4, 0);
+      const sConc = ordenados.reduce((a, d) => a + d.concluidos, 0);
+      const sTot = ordenados.reduce((a, d) => a + d.total, 0);
+
+      document.getElementById("rodapeTabela").innerHTML = `
+        <tr>
+          <td class="py-1.5 px-2" colspan="2">TOTAL DO RECORTE EXIBIDO</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(sAnd)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(sQ1)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(sQ2)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(sQ3)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(sQ4)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(sConc)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtNum(sTot)}</td>
+          <td class="py-1.5 px-2 text-right">${fmtPct(sConc, sTot)}</td>
+          <td class="py-1.5 px-2 text-right">100,00%</td>
+        </tr>
+      `;
+    }
+
+    function exportarCSV() {
+      const dados = getDadosFiltrados();
+      const cabecalho = [
+        "Setor", "Assunto", "Em Andamento (21/12/2026)",
+        "Concluídos 1º Tri", "Concluídos 2º Tri", "Concluídos 3º Tri", "Concluídos 4º Tri",
+        "Concluídos 2026", "Total 2026", "% Conclusão"
+      ];
+      const linhas = dados.map(d => [
+        d.setor,
+        `"${d.assunto.replace(/"/g, '""')}"`,
+        d.andamento, d.q1, d.q2, d.q3, d.q4, d.concluidos, d.total,
+        `"${fmtPct(d.concluidos, d.total)}"`
+      ].join(";"));
+
+      // BOM UTF-8 para abertura correta de acentos no Excel
+      const csvConteudo = "\uFEFF" + [cabecalho.join(";"), ...linhas].join("\r\n");
+      const blob = new Blob([csvConteudo], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "SIS_SEDUR_Painel_2026_Depurado.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      mostrarToast("Arquivo CSV (UTF-8) exportado com sucesso.");
+    }
+
+    // =========================================================================
+    // 10. EVENTOS E INICIALIZAÇÃO
+    // =========================================================================
+    function vincularEventos() {
+      document.getElementById("filtroTrimestre").addEventListener("change", (e) => {
+        state.trimestre = e.target.value;
+        renderizarTudo();
+      });
+
+      document.getElementById("filtroSetor").addEventListener("change", (e) => {
+        state.setor = e.target.value;
+        popularAssuntos();
+        renderizarTudo();
+      });
+
+      document.getElementById("filtroAssunto").addEventListener("change", (e) => {
+        state.assunto = e.target.value;
+        renderizarTudo();
+      });
+
+      document.querySelectorAll(".status-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.status = btn.dataset.status;
+          document.querySelectorAll(".status-btn").forEach(b => {
+            b.classList.toggle("btn-status-ativo", b.dataset.status === state.status);
+            b.classList.toggle("btn-status-inativo", b.dataset.status !== state.status);
+          });
+          renderizarTudo();
+        });
+      });
+
+      document.getElementById("buscaTabela").addEventListener("input", (e) => {
+        state.busca = e.target.value;
+        renderTabela(getDadosFiltrados());
+      });
+
+      document.getElementById("btnLimpar").addEventListener("click", () => {
+        state.trimestre = "TODOS";
+        state.setor = "TODOS";
+        state.assunto = "TODOS";
+        state.status = "AMBOS";
+        state.busca = "";
+        document.getElementById("filtroTrimestre").value = "TODOS";
+        document.getElementById("filtroSetor").value = "TODOS";
+        popularAssuntos();
+        document.getElementById("filtroAssunto").value = "TODOS";
+        document.getElementById("buscaTabela").value = "";
+        document.querySelectorAll(".status-btn").forEach(b => {
+          b.classList.toggle("btn-status-ativo", b.dataset.status === "AMBOS");
+          b.classList.toggle("btn-status-inativo", b.dataset.status !== "AMBOS");
+        });
+        renderizarTudo();
+        mostrarToast("Filtros restaurados para o consolidado geral de 2026.");
+      });
+
+      document.getElementById("btnExportarCSV").addEventListener("click", exportarCSV);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      popularSetores();
+      popularAssuntos();
+      vincularEventos();
+      renderizarTudo();
+    });
+  </script>
+</body>
+</html>
